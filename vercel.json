@@ -92,7 +92,7 @@
   "crons": [
     {
       "path": "/api/internal/notifications/retry",
-      "schedule": "* * * * *"
+      "schedule": "0 2 * * *"
     }
   ]
 }
