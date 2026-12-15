@@ -1,0 +1,24 @@
+# Optional: local PostgreSQL for Velvet & Sage.
+#   docker compose up -d db
+# matches DATABASE_URL in backend/.env (postgres/postgres@127.0.0.1:5432/velvet_sage)
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: velvet-sage-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: velvet_sage
+    ports:
+      - "5432:5432"
+    volumes:
+      - velvet_sage_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d velvet_sage"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  velvet_sage_pgdata:

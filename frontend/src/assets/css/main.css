@@ -1,0 +1,148 @@
+@import '../fonts/fonts.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Base — mirrors the reference: Raleway body, #666 text, white page.
+   ───────────────────────────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white font-raleway text-ink antialiased;
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  ::selection { background: #ffe4cf; color: #3f444b; }
+
+  img { -webkit-user-drag: none; }
+
+  /* Visible focus for keyboard users */
+  :focus-visible {
+    outline: 2px solid #a0886d;
+    outline-offset: 2px;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Components
+   ───────────────────────────────────────────────────────────────────────────── */
+@layer components {
+  /* Page container: reference uses 1300px max-width content blocks */
+  .container-site {
+    @apply mx-auto w-full max-w-site px-5 md:px-10;
+  }
+
+  /* Primary button — charcoal → coral-rose on hover (reference behaviour) */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-[3px] bg-ink px-6 py-3 font-open text-[14px] font-medium uppercase tracking-[0.17em] text-white transition-colors duration-300 hover:bg-coral hover:text-ink focus-visible:bg-coral focus-visible:text-ink sm:text-[15px];
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-[3px] border border-ink bg-transparent px-6 py-3 font-open text-[14px] font-medium uppercase tracking-[0.17em] text-ink transition-colors duration-300 hover:border-coral hover:bg-coral/10 sm:text-[15px];
+  }
+
+  /* Section heading on white — Nixie One 28px/600 centred (reference .7a41642) */
+  .h-section {
+    @apply font-nixie text-[20px] font-semibold leading-snug text-ink sm:text-[24px] lg:text-[28px];
+  }
+  /* Sub-heading (Colouring / Cutting / Styling / Treatments) — Nixie One 18px */
+  .h-card {
+    @apply font-nixie text-[17px] font-semibold text-ink lg:text-[18px];
+  }
+  /* Big feature heading — Nixie One 35px w300 uppercase (reference .c6bc26f) */
+  .h-feature {
+    @apply font-nixie text-[24px] font-light uppercase leading-[1.25] tracking-[0.02em] text-ink lg:text-[35px];
+  }
+  /* Display heading — Nixie One 35px (page heroes) */
+  .h-page {
+    @apply font-nixie text-[28px] font-light leading-tight text-ink lg:text-[35px];
+  }
+  .p-body {
+    @apply font-raleway text-[15px] leading-[1.6] text-ink lg:text-[16px];
+  }
+  .p-lead {
+    @apply font-raleway text-[16px] leading-[1.4] text-ink lg:text-[18px];
+  }
+
+  /* Arch mask for hero / feature images (matches the reference's arch-shaped photos).
+     mask-size: contain reproduces the reference behaviour where the visible arch is
+     slightly narrower than the image box (the photo keeps its own aspect ratio). */
+  .arch-mask {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 488 581' preserveAspectRatio='none'%3E%3Cpath d='M244 0C110 0 0 128 0 285V581H488V285C488 128 378 0 244 0Z' fill='%23000'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 488 581' preserveAspectRatio='none'%3E%3Cpath d='M244 0C110 0 0 128 0 285V581H488V285C488 128 378 0 244 0Z' fill='%23000'/%3E%3C/svg%3E");
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+  }
+
+  /* Square image with the taupe frame used on the service preview cards */
+  .frame-card {
+    @apply overflow-hidden rounded-[10px] border-[5px] border-sand;
+  }
+
+  /* Inputs — reference contact form: full-width outline boxes */
+  .input-field {
+    @apply w-full rounded-[3px] border border-[#cfcfcf] bg-white px-4 py-3 font-raleway text-[15px] text-ink placeholder:text-[#8a8a8a] focus:border-taupe focus:outline-none focus:ring-1 focus:ring-taupe;
+  }
+  .input-label {
+    @apply mb-1.5 block font-raleway text-[13px] font-semibold uppercase tracking-[0.08em] text-ink/80;
+  }
+  .input-error {
+    @apply mt-1 block font-raleway text-[12.5px] text-[#b3453a];
+  }
+
+  /* Cards & surfaces */
+  .surface {
+    @apply rounded-[10px] border border-black/5 bg-white;
+  }
+  .table-th {
+    @apply whitespace-nowrap px-4 py-3 text-left font-raleway text-[11.5px] font-bold uppercase tracking-[0.08em] text-ink/60;
+  }
+  .table-td {
+    @apply px-4 py-3 align-middle font-raleway text-[14px] text-ink;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Scroll-reveal (subtle entrance animation, IntersectionObserver-driven)
+   ───────────────────────────────────────────────────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s cubic-bezier(0.22, 0.61, 0.36, 1), transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: opacity, transform;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* Page transition (router) */
+.page-enter-active, .page-leave-active { transition: opacity 0.25s ease; }
+.page-enter-from { opacity: 0; }
+.page-leave-to { opacity: 0; }
+
+/* Testimonial carousel slide fade */
+.fade-enter-active, .fade-leave-active { transition: opacity 0.45s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+
+/* Thin scrollbar for horizontal lists */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Line clamp helper for service descriptions in cards */
+.clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

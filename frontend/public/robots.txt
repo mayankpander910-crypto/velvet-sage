@@ -1,0 +1,9 @@
+# Velvet & Sage Hair Studio — robots.txt
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /booking/confirmation/
+Disallow: /booking/lookup
+
+Sitemap: https://velvetsage.in/sitemap.xml

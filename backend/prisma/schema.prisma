@@ -1,0 +1,348 @@
+// Prisma schema — Velvet & Sage Hair Studio
+// All times of day are stored as "minutes from midnight" in the salon's configured timezone,
+// and appointment dates as a UTC-midnight Date representing the salon-local calendar day.
+// This avoids timezone drift between servers and keeps availability math simple and exact.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  STAFF
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum NotificationType {
+  NEW_BOOKING
+  BOOKING_CANCELLED
+  BOOKING_RESCHEDULED
+  BOOKING_CONFIRMED
+  BOOKING_REJECTED
+  BOOKING_COMPLETED
+  BOOKING_NO_SHOW
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         Role      @default(ADMIN)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  statusChanges AppointmentStatusHistory[]
+  blockedTimes  BlockedTime[]
+  notificationRetries NotificationLog[]
+
+  @@map("AdminUser")
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique
+  email     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  appointments Appointment[]
+
+  @@map("Customer")
+}
+
+model ServiceCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  services Service[]
+
+  @@map("ServiceCategory")
+}
+
+model Service {
+  id              String   @id @default(cuid())
+  categoryId      String
+  name            String
+  slug            String   @unique
+  description     String
+  price           Decimal  @db.Decimal(10, 2)
+  durationMinutes Int
+  bufferMinutes   Int?
+  imageUrl        String?
+  isActive        Boolean  @default(true)
+  isFeatured      Boolean  @default(false)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  category      ServiceCategory        @relation(fields: [categoryId], references: [id])
+  staff         StaffService[]
+  appointments  AppointmentService[]
+
+  @@index([categoryId])
+  @@map("Service")
+}
+
+model Staff {
+  id        String   @id @default(cuid())
+  name      String
+  title     String
+  bio       String?
+  photoUrl  String?
+  email     String?
+  phone     String?
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  services      StaffService[]
+  workingHours  StaffWorkingHour[]
+  timeOff       StaffTimeOff[]
+  appointments  Appointment[]
+
+  @@map("Staff")
+}
+
+// Many-to-many: which services a stylist is able to perform
+model StaffService {
+  staffId   String
+  serviceId String
+
+  staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([staffId, serviceId])
+  @@map("StaffService")
+}
+
+// Weekly recurring working hours per staff member. dayOfWeek: 0 = Sunday ... 6 = Saturday
+model StaffWorkingHour {
+  id         String @id @default(cuid())
+  staffId    String
+  dayOfWeek  Int
+  startMinute Int
+  endMinute   Int
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, dayOfWeek])
+  @@map("StaffWorkingHour")
+}
+
+// A specific date (or range) where a staff member is unavailable.
+// startMinute/endMinute null => whole day off.
+model StaffTimeOff {
+  id          String   @id @default(cuid())
+  staffId     String
+  date        DateTime @db.Date
+  startMinute Int?
+  endMinute   Int?
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, date])
+  @@map("StaffTimeOff")
+}
+
+// Salon-level weekly opening hours. dayOfWeek: 0 = Sunday ... 6 = Saturday
+model SalonHour {
+  dayOfWeek   Int     @id
+  isClosed    Boolean @default(false)
+  openMinute  Int     @default(600)
+  closeMinute Int     @default(1170)
+
+  @@map("SalonHour")
+}
+
+// Salon-level blocked date or time slot (holidays, private events, maintenance...)
+model BlockedTime {
+  id          String   @id @default(cuid())
+  date        DateTime @db.Date
+  startMinute Int?
+  endMinute   Int?
+  reason      String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  createdBy AdminUser? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([date])
+  @@map("BlockedTime")
+}
+
+model Appointment {
+  id           String        @id @default(cuid())
+  reference    String        @unique
+  customerId   String
+  staffId      String
+  date         DateTime      @db.Date
+  startMinute  Int
+  endMinute    Int
+  bufferMinutes Int          @default(0)
+  totalPrice   Decimal       @db.Decimal(10, 2)
+  totalDurationMinutes Int
+  status       BookingStatus @default(PENDING)
+  customerNotes String?
+  internalNotes String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  customer Customer          @relation(fields: [customerId], references: [id])
+  staff    Staff             @relation(fields: [staffId], references: [id])
+  services AppointmentService[]
+  statusHistory AppointmentStatusHistory[]
+  notifications NotificationLog[]
+  review        Review?
+
+  @@index([date, staffId])
+  @@index([status])
+  @@index([customerId])
+  @@map("Appointment")
+}
+
+// Snapshot of the services booked on an appointment (name/price/duration frozen at booking time)
+model AppointmentService {
+  id          String  @id @default(cuid())
+  appointmentId String
+  serviceId   String
+  name        String
+  price       Decimal @db.Decimal(10, 2)
+  durationMinutes Int
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service     Service     @relation(fields: [serviceId], references: [id])
+
+  @@index([appointmentId])
+  @@map("AppointmentService")
+}
+
+model AppointmentStatusHistory {
+  id            String        @id @default(cuid())
+  appointmentId String
+  fromStatus    BookingStatus?
+  toStatus      BookingStatus
+  note          String?
+  changedById   String?
+  createdAt     DateTime      @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  changedBy   AdminUser?  @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([appointmentId])
+  @@map("AppointmentStatusHistory")
+}
+
+// Outbox pattern: every WhatsApp notification is persisted first (unique dedupeKey),
+// then delivered with retries. A failed send never blocks or rolls back a booking.
+model NotificationLog {
+  id             String           @id @default(cuid())
+  dedupeKey      String           @unique
+  type           NotificationType
+  channel        String           @default("WHATSAPP")
+  appointmentId  String?
+  recipient      String
+  payload        Json
+  renderedText   String
+  status         NotificationStatus @default(PENDING)
+  attempts       Int              @default(0)
+  lastError      String?
+  providerMessageId String?
+  retriedById    String?
+  createdAt      DateTime         @default(now())
+  sentAt         DateTime?
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  retriedBy   AdminUser?   @relation(fields: [retriedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([appointmentId])
+  @@map("NotificationLog")
+}
+
+// Key/value salon settings (JSON-encoded string values)
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("Setting")
+}
+
+// Gallery images shown on the Gallery page (managed from the admin dashboard)
+model GalleryImage {
+  id        String   @id @default(cuid())
+  url       String
+  alt       String?
+  category  String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("GalleryImage")
+}
+
+// Reviews: `isShowcase` rows are the curated testimonials shown by default;
+// real customer reviews approved by the admin can be shown instead (setting showVerifiedReviews).
+model Review {
+  id          String   @id @default(cuid())
+  authorName  String
+  rating      Int      @default(5)
+  comment     String   @db.Text
+  appointmentId String? @unique
+  isApproved  Boolean  @default(false)
+  isShowcase  Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@map("Review")
+}
+
+// Contact form submissions
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("ContactMessage")
+}
