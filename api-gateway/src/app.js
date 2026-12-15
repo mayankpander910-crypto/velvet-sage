@@ -13,6 +13,7 @@ const hopByHopHeaders = new Set([
   'trailer',
   'transfer-encoding',
   'upgrade',
+    'content-encoding',
 ]);
 
 app.disable('x-powered-by');
