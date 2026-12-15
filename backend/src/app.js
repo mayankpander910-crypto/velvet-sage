@@ -4,8 +4,10 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
+import { timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { env } from './config/env.js';
+import { dispatchPending } from './services/notification.service.js';
 import publicRoutes from './routes/public.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import adminRoutes from './routes/admin.routes.js';
@@ -71,6 +73,24 @@ app.use('/uploads', express.static(uploadRoot, {
 /* Health check */
 app.get('/api/health', (_req, res) => {
   res.json({ success: true, data: { status: 'ok', time: new Date().toISOString() } });
+});
+
+app.get('/api/internal/notifications/retry', async (req, res, next) => {
+  const secret = process.env.CRON_SECRET;
+  const authorization = req.get('authorization') || '';
+  const expected = secret ? Buffer.from(`Bearer ${secret}`) : Buffer.alloc(0);
+  const supplied = Buffer.from(authorization);
+
+  if (!secret || expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
+    return res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Unauthorized' } });
+  }
+
+  try {
+    const results = await dispatchPending();
+    res.json({ success: true, data: { processed: results.length } });
+  } catch (error) {
+    next(error);
+  }
 });
 
 /* Routes */

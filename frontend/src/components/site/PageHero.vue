@@ -1,28 +1,50 @@
+
 <template>
-  <!-- Inner-page hero band: sage tinted strip, copy left, arch photo right that overhangs into the next section -->
-  <section class="relative overflow-hidden bg-sage/75">
-    <div class="mx-auto flex w-full max-w-site flex-col px-5 md:flex-row md:px-10">
-      <!-- Copy -->
-      <div class="w-full pb-10 pt-10 md:flex md:w-[52%] md:flex-col md:justify-center md:pb-14 md:pl-[4%] md:pr-0 md:pt-8 lg:pl-[6%]">
-        <h1 class="h-page md:max-w-[92%]">{{ title }}</h1>
-        <p class="p-lead mt-5 max-w-[62%] !w-full max-md:max-w-none md:mt-6 md:max-w-[420px]">{{ subtitle }}</p>
-        <div class="mt-7 md:mt-8">
-          <router-link to="/book" class="btn-primary">{{ ctaText }}</router-link>
-        </div>
-      </div>
-      <!-- Arch photo — overlaps the band's bottom edge (reference behaviour) -->
-      <div class="relative w-full md:w-[48%]">
-        <div class="ml-auto w-[72%] translate-y-0 sm:w-[64%] md:absolute md:bottom-0 md:right-0 md:top-[-2px] md:w-[68%] lg:w-[58%]">
+  <!-- Responsive hero section -->
+  <section class="relative isolate w-full overflow-visible">
+
+    <!-- Sage background -->
+    <div class="absolute inset-x-0 top-0 bottom-[78px] bg-sage/75 max-xl:bottom-0"></div>
+
+    <div class="relative mx-auto flex w-full max-w-site flex-col px-5 sm:px-8 xl:flex-row xl:items-stretch xl:px-10">
+
+      <!-- Hero Image -->
+      <div class="relative flex w-full justify-center xl:w-1/2 xl:justify-start">
+        <div class="relative z-10 w-full max-w-[520px] xl:ml-[5%] xl:w-[90%] xl:max-w-none">
           <img
             :src="image"
             :alt="imageAlt"
-            class="arch-mask aspect-[488/581] h-auto w-full object-cover object-top md:h-full"
-            width="488" height="581"
+            class="arch-mask hero-responsive-image block h-auto w-full object-cover object-center"
+            width="488"
+            height="581"
             :loading="priority ? 'eager' : 'lazy'"
             :fetchpriority="priority ? 'high' : 'auto'"
           />
         </div>
       </div>
+
+      <!-- Hero Content -->
+      <div class="relative z-10 flex w-full min-w-0 flex-col justify-center py-10 sm:py-12 xl:w-1/2 xl:py-16 xl:pl-[3%] xl:pr-[5%] 2xl:pl-[4%] 2xl:pr-[8%]">
+
+        <h1 class="h-page w-full max-w-[550px]">
+          {{ title }}
+        </h1>
+
+        <p
+          v-if="subtitle"
+          class="p-lead mt-5 w-full max-w-[440px] xl:mt-6"
+        >
+          {{ subtitle }}
+        </p>
+
+        <div class="mt-7 xl:mt-8">
+          <router-link to="/book" class="btn-primary">
+            {{ ctaText }}
+          </router-link>
+        </div>
+
+      </div>
+
     </div>
   </section>
 </template>
@@ -37,3 +59,25 @@ defineProps({
   priority: { type: Boolean, default: false },
 });
 </script>
+
+<style scoped>
+
+/* Mobile and tablet: Same image size */
+.hero-responsive-image {
+  aspect-ratio: 488 / 581;
+  width: 100%;
+  object-fit: cover;
+  object-position: center;
+  max-height: none;
+}
+
+/* LG and larger: Large hero image */
+@media (min-width: 1280px) {
+  .hero-responsive-image {
+    aspect-ratio: 488 / 581;
+    max-height: none;
+    object-position: center;
+  }
+}
+
+</style>

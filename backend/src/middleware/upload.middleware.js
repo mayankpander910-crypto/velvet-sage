@@ -6,9 +6,19 @@ import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 
 const uploadRoot = path.resolve(process.cwd(), env.uploadDir);
-fs.mkdirSync(uploadRoot, { recursive: true });
+const hasBlobStorage = Boolean(
+  process.env.BLOB_READ_WRITE_TOKEN
+  || (process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN),
+);
+const isVercelRuntime = Boolean(process.env.VERCEL);
 
-const storage = multer.diskStorage({
+if (!isVercelRuntime && !hasBlobStorage) {
+  fs.mkdirSync(uploadRoot, { recursive: true });
+}
+
+const storage = hasBlobStorage || isVercelRuntime
+  ? multer.memoryStorage()
+  : multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadRoot),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
@@ -27,4 +37,4 @@ export const uploadImage = multer({
   },
 });
 
-export { uploadRoot };
+export { hasBlobStorage, uploadRoot };

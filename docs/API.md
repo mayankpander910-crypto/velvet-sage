@@ -1,6 +1,6 @@
 # REST API Reference
 
-Base URL (local): `http://localhost:4000/api` · Production: `https://<your-api-host>/api`
+Base URL (local): `http://localhost:4000/api` · Vercel Services: same-origin `/api` · Separate API host: `https://<your-api-host>/api`
 
 All responses are JSON in one envelope:
 

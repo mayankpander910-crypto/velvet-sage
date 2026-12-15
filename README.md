@@ -9,7 +9,7 @@ The storefront replicates the layout language of a modern salon template (sage h
 | Frontend | Vue 3 (JavaScript only), Vite, Tailwind CSS, PrimeVue, Vue Router, Pinia, Axios |
 | Backend | Node.js, Express, Prisma ORM, PostgreSQL, Zod, JWT + bcrypt, Helmet, express-rate-limit |
 | Messaging | WhatsApp Business **Cloud API** (Meta Graph) — server-side only, simulation mode without credentials |
-| Hosting | Frontend → Vercel · API → Render / Railway · DB → managed PostgreSQL |
+| Hosting | Frontend, API gateway and API → Vercel Services · DB → managed PostgreSQL |
 
 ---
 
@@ -34,6 +34,7 @@ velvet-sage/
 │   ├── uploads/                   # admin-uploaded images (served at /uploads)
 │   ├── .env.example
 │   └── package.json
+├── api-gateway/       # Express proxy; uses a Vercel service binding to reach the private API
 ├── frontend/
 │   ├── public/                    # images/, robots.txt, sitemap.xml
 │   ├── scripts/prerender-seo.js   # post-build per-route SEO shells
@@ -58,7 +59,7 @@ velvet-sage/
 │   └── vite.config.js
 ├── docs/
 │   ├── API.md                     # full REST reference
-│   ├── DEPLOYMENT.md              # Vercel + Render/Railway + managed Postgres
+│   ├── DEPLOYMENT.md              # Vercel Services + managed Postgres
 │   ├── WHATSAPP_SETUP.md          # Meta Cloud API, templates, go-live checklist
 │   ├── ADMIN_GUIDE.md             # admin init, daily use, booking rules explained
 │   └── VERIFICATION.md            # the 18-item verification checklist with real results
@@ -162,7 +163,7 @@ Times are integer minutes-from-midnight; dates are UTC-midnight calendar days; a
 | Doc | What it covers |
 |---|---|
 | [docs/API.md](docs/API.md) | Every endpoint, payload, response shape, error codes |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Managed Postgres, Render/Railway API, Vercel frontend, env vars, CORS, cookies, migrations |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel Services, managed Postgres, environment variables, cookies, migrations |
 | [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md) | Meta app, phone number id, permanent token, template approval and mapping, testing, go-live |
 | [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md) | First login, creating staff/services, booking rules explained, daily workflow |
 | [docs/VERIFICATION.md](docs/VERIFICATION.md) | 18-item verification checklist with the tests that were actually run |

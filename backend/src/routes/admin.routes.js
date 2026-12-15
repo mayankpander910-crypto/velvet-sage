@@ -1,8 +1,9 @@
 import { Router } from 'express';
+import { put } from '@vercel/blob';
 import { requireAdmin, requireRole } from '../middleware/auth.middleware.js';
 import { csrfProtect } from '../middleware/csrf.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
-import { uploadImage } from '../middleware/upload.middleware.js';
+import { hasBlobStorage, uploadImage } from '../middleware/upload.middleware.js';
 import {
   serviceSchema, categorySchema, staffSchema, staffHoursSchema, salonHoursSchema,
   blockedTimeSchema, statusChangeSchema, rescheduleSchema, internalNoteSchema,
@@ -79,8 +80,29 @@ router.post('/admins', requireRole('SUPER_ADMIN'), validate(adminCreateSchema), 
 router.patch('/admins/:id/toggle', requireRole('SUPER_ADMIN'), admin.toggleAdmin);
 
 /* Image upload (multipart) → returns public URL */
-router.post('/upload', uploadImage.single('image'), (req, res) => {
+router.post('/upload', uploadImage.single('image'), async (req, res, next) => {
   if (!req.file) return res.status(400).json({ success: false, error: { code: 'NO_FILE', message: 'No image provided' } });
+
+  if (process.env.VERCEL && !hasBlobStorage) {
+    return res.status(503).json({
+      success: false,
+      error: { code: 'UPLOAD_STORAGE_NOT_CONFIGURED', message: 'Connect a Vercel Blob store to enable image uploads' },
+    });
+  }
+
+  if (hasBlobStorage) {
+    try {
+      const blob = await put(req.file.originalname, req.file.buffer, {
+        access: 'public',
+        addRandomSuffix: true,
+        contentType: req.file.mimetype,
+      });
+      return res.status(201).json({ success: true, data: { url: blob.url } });
+    } catch (error) {
+      return next(error);
+    }
+  }
+
   const url = `/uploads/${req.file.filename}`;
   res.status(201).json({ success: true, data: { url } });
 });

@@ -38,7 +38,7 @@ Legend: ✅ verified in this environment · ⚠️ verified with a caveat stated
 ## Known limitations / to do before or right after launch
 
 1. **Live WhatsApp** — configure the Meta credentials in the deployed backend and walk `docs/WHATSAPP_SETUP.md` §6 (the only external integration not exercised against the real provider here).
-2. **Deploy targets** — run the Vercel + Render/Railway steps in `docs/DEPLOYMENT.md`; update `CLIENT_ORIGIN`, `COOKIE_CROSS_SITE=true`, `VITE_API_URL`, and the domain inside `robots.txt` / `sitemap.xml`.
-3. **Uploads** — `backend/uploads` is ephemeral on Render/Railway; swap to object storage or use external image URLs for durable admin uploads in production.
+2. **Deploy targets** — configure the Vercel Services project and managed database as described in `docs/DEPLOYMENT.md`; leave `VITE_API_URL` unset for same-origin routing and set a production `SITE_URL` for SEO shells if using a custom domain.
+3. **Uploads** — connect a public Vercel Blob store for durable admin uploads; the Vercel function filesystem is ephemeral.
 4. **Contact messages** — stored and exposed via `GET /api/admin/contact-messages`; there is no dedicated admin screen for them yet (the unread count shows as a badge source). Add a Messages page if the salon wants to read them in the dashboard.
 5. **Reviews** — customers can submit verified reviews through the API for completed appointments; there is no public review-submission UI on Manage Booking yet (the admin approvals screen is ready for them).

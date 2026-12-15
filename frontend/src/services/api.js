@@ -2,9 +2,8 @@ import axios from 'axios';
 
 /**
  * Axios instance shared by the storefront and admin.
- * - In development Vite proxies /api → http://127.0.0.1:4000 (see vite.config.js)
- * - In production set VITE_API_URL to the deployed backend origin, e.g.
- *   https://velvet-sage-api.onrender.com  (cookie auth uses credentials: 'include')
+ * - Development uses the Vite proxy; Vercel uses a same-origin API gateway.
+ * - Set VITE_API_URL only when the API is deployed separately from the frontend.
  */
 const baseURL = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api';
 export const assetBase = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL : '';
